@@ -117,6 +117,32 @@ async function cloudRefresh(){
   }
  }catch(e){status('Connessione non disponibile')}
 }
+async function configureNewCalendar(){
+ const d=DEFAULT_STATE();
+ d.shifts={};d.projection=false;
+ return new Promise(resolve=>{
+  const panel=document.createElement('div');
+  panel.className='ut-auth-card';
+  panel.style.cssText='max-height:90vh;overflow:auto';
+  const original=ui.firstElementChild;original.hidden=true;
+  panel.innerHTML='<h2>Configura il tuo calendario</h2><p>Le tue scelte sono private e potrai modificare gli eventi in seguito.</p><form><label>Calendario di partenza<select name="template" style="display:block;width:100%;padding:10px"><option value="unibo">UNIBO – insegnamenti obbligatori</option><option value="empty">Calendario vuoto</option></select></label><div id="ut-electives"><p>Seleziona gli insegnamenti a scelta:</p></div><p>I turni di lavoro partono vuoti. Puoi registrarli o importarli nella sezione Turni.</p><button type="submit">Crea il mio calendario</button></form>';
+  const f=panel.querySelector('form'), list=panel.querySelector('#ut-electives');
+  const electives=new Map(initialEvents.filter(e=>e.type==='elective').map(e=>[e.course,courseTitle(e.course)]));
+  for(const [code,title] of electives){
+   const label=document.createElement('label'),input=document.createElement('input');
+   input.type='checkbox';input.name='elective';input.value=code;input.style.cssText='display:inline;width:auto;margin-right:8px';
+   label.append(input,document.createTextNode(title));list.append(label);
+  }
+  f.elements.template.addEventListener('change',()=>{list.hidden=f.elements.template.value==='empty'});
+  f.addEventListener('submit',e=>{
+   e.preventDefault();const values=new FormData(f), selected=new Set(values.getAll('elective'));
+   d.deletedIds=initialEvents.filter(e=>values.get('template')==='empty'||e.type==='exam'||(e.type==='elective'&&!selected.has(e.course))).map(e=>e.id);
+   d.personalSetup=true;
+   panel.remove();original.hidden=false;resolve(d);
+  });
+  ui.append(panel);
+ });
+}
 async function startUser(s){
  session=s;user=s.user;saveSession();status('Caricamento dati...');
  try{
@@ -139,7 +165,7 @@ async function startUser(s){
    }else{data=normalizeState(remote.document);cacheState();status('✓ Sincronizzato sul cloud')}
   }else{
    revision=1;
-   data=DEFAULT_STATE();
+   data=await configureNewCalendar();
    const inserted=await db('','POST',{user_id:user.id,document:data,revision:1},'return=representation');
    if(!Array.isArray(inserted)||inserted.length!==1)throw new Error('Impossibile inizializzare il calendario');
    cacheState();status('✓ Calendario privato creato');
