@@ -348,7 +348,8 @@
   function loadWeekStart() { try { return localStorage.getItem(WS_KEY) === '1' ? 1 : 0; } catch (e) { return 0; } }
   function saveWeekStart(v) { try { localStorage.setItem(WS_KEY, String(v)); } catch (e) { /* ignora */ } }
   // Sigle frequenti delle app turni che non hanno un codice proprio in Uni & Turni.
-  const CAL_DEFAULTS = { REPGIORNO: 'ALTRO', REPGIORN: 'ALTRO', REPGI: 'ALTRO', REP: 'ALTRO', REPERIBILITA: 'ALTRO' };
+  const REPG_CODE = SHIFT_LABELS.REPG ? 'REPG' : 'ALTRO';
+  const CAL_DEFAULTS = { REPGIORNO: REPG_CODE, REPGIORN: REPG_CODE, REPGI: REPG_CODE, REP: REPG_CODE };
   const MONTHS_IT = { gen: 1, feb: 2, mar: 3, apr: 4, mag: 5, giu: 6, lug: 7, ago: 8, set: 9, ott: 10, nov: 11, dic: 12 };
 
   // Trova la griglia: righe-settimana fatte di blocchi colorati allineati su 7 colonne.
